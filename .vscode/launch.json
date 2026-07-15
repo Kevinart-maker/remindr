@@ -1,0 +1,17 @@
+{
+    "configurations": [
+        
+        {
+            "type": "expo",
+            "request": "attach",
+            "name": "Inspect Expo app",
+            "projectRoot": {
+                "$mid": 1,
+                "external": "file:///c%3A/Users/USER/Downloads/remindr",
+                "path": "/C:/Users/USER/Downloads/remindr",
+                "scheme": "file"
+            },
+            "bundlerHost": "127.0.0.1"
+        }
+    ]
+}

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -8,21 +8,36 @@ import {
   ScrollView,
   Platform,
 } from 'react-native';
+import * as Linking from 'expo-linking';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, heatmapSteps } from '@/theme/colors';
 import { useDailyTasks, useWeekCompletion, useMonthCompletion } from '@/hooks/useTasks';
+import { todayLocalISO } from '@/lib/date';
+import DayInsightModal from '@/components/DayInsightModal';
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export default function HomeScreen() {
   const { tasks, addTask, toggleTask } = useDailyTasks();
-  const { ratios: weekRatios } = useWeekCompletion();
-  const { ratios: monthRatios, streak } = useMonthCompletion();
+  const { ratios: weekRatios, dates: weekDates } = useWeekCompletion();
+  const { ratios: monthRatios, dates: monthDates, streak } = useMonthCompletion();
 
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+
+  // Opened from the "+" button on the home screen widget: jump straight into add mode.
+  useEffect(() => {
+    const openIfAddTask = (url: string | null) => {
+      if (url && url.includes('add-task')) setAdding(true);
+    };
+    Linking.getInitialURL().then(openIfAddTask);
+    const sub = Linking.addEventListener('url', (e) => openIfAddTask(e.url));
+    return () => sub.remove();
+  }, []);
 
   const todayIndex = (new Date().getDay() + 6) % 7; // Monday = 0
+  const today = todayLocalISO();
 
   const dailyProgress = useMemo(() => {
     if (tasks.length === 0) return 0;
@@ -58,7 +73,7 @@ export default function HomeScreen() {
       <View style={styles.headerRow}>
         <Text style={styles.title}>Daily Tasks</Text>
         <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${Math.max(8, dailyProgress * 60)}px` as any }]} />
+          <View style={[styles.progressFill, { width: Math.max(8, dailyProgress * 60) }]} />
         </View>
       </View>
 
@@ -111,7 +126,7 @@ export default function HomeScreen() {
             onPress={() => setAdding(true)}
             activeOpacity={0.8}
           >
-            <Ionicons name="add" size={26} color={colors.text} />
+            <Ionicons name="add" size={26} color={colors.navIcon} />
           </TouchableOpacity>
         </View>
       </View>
@@ -123,8 +138,15 @@ export default function HomeScreen() {
           {DAY_LABELS.map((label, i) => {
             const ratio = weekRatios[i] ?? 0;
             const isToday = i === todayIndex;
+            const date = weekDates[i];
             return (
-              <View key={i} style={styles.dayCol}>
+              <TouchableOpacity
+                key={i}
+                style={styles.dayCol}
+                activeOpacity={0.6}
+                disabled={!date}
+                onPress={() => date && setSelectedDate(date)}
+              >
                 <Text style={styles.dayLabel}>{label}</Text>
                 <View
                   style={[
@@ -138,7 +160,7 @@ export default function HomeScreen() {
                       },
                   ]}
                 />
-              </View>
+              </TouchableOpacity>
             );
           })}
         </View>
@@ -150,20 +172,37 @@ export default function HomeScreen() {
         <View style={styles.heatmapCard}>
           {monthWeeks.map((week, wi) => (
             <View key={wi} style={styles.heatmapRow}>
-              {week.map((ratio, di) => (
-                <View key={di} style={[styles.heatCell, { backgroundColor: heatColor(ratio) }]} />
-              ))}
+              {week.map((ratio, di) => {
+                const flatIndex = wi * 7 + di;
+                const date = monthDates[flatIndex];
+                const isToday = date === today;
+                return (
+                  <TouchableOpacity
+                    key={di}
+                    activeOpacity={0.6}
+                    disabled={!date}
+                    onPress={() => date && setSelectedDate(date)}
+                    style={[
+                      styles.heatCell,
+                      { backgroundColor: heatColor(ratio) },
+                      isToday && styles.heatCellToday,
+                    ]}
+                  />
+                );
+              })}
             </View>
           ))}
         </View>
         <Text style={styles.streakText}>{streak} day streak</Text>
       </View>
+
+      <DayInsightModal dateISO={selectedDate} onClose={() => setSelectedDate(null)} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.background, marginTop: 56, },
   content: { paddingHorizontal: 15, paddingTop: 21, paddingBottom: 120, gap: 32 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: fonts.serif, fontSize: 44, color: colors.text, letterSpacing: -1.5 },
@@ -178,8 +217,7 @@ const styles = StyleSheet.create({
   dailyCard: {
     backgroundColor: colors.panel,
     borderRadius: 32,
-    paddingHorizontal: 13,
-    paddingVertical: 14,
+    padding: 16,
     gap: 24,
   },
   taskList: { gap: 16 },
@@ -196,8 +234,8 @@ const styles = StyleSheet.create({
   addButton: {
     width: 46,
     height: 46,
-    borderRadius: 16,
-    backgroundColor: colors.background,
+    borderRadius: 56,
+    backgroundColor: colors.accentRing,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -209,7 +247,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 16,
     borderRadius: 16,
-    backgroundColor: colors.panel,
   },
   dayCol: { alignItems: 'center', justifyContent: 'center', gap: 8 },
   dayLabel: { fontFamily: fonts.sans, fontSize: 13, color: colors.textMuted },
@@ -222,11 +259,11 @@ const styles = StyleSheet.create({
   heatmapCard: {
     padding: 16,
     borderRadius: 16,
-    backgroundColor: colors.panel,
     gap: 10,
   },
   heatmapRow: { flexDirection: 'row', justifyContent: 'space-between' },
   heatCell: { width: 36, height: 16, borderRadius: 4 },
+  heatCellToday: { borderWidth: 1.5, borderColor: colors.accentRing },
   streakText: {
     fontFamily: fonts.sans,
     fontSize: 12,

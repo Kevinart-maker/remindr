@@ -1,12 +1,15 @@
 {
   "expo": {
-    "name": "Vault",
-    "slug": "vault",
-    "scheme": "vault",
+    "name": "Remindr",
+    "slug": "remindr",
+    "scheme": "remindr",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.kevin.vault"
@@ -14,27 +17,57 @@
     "android": {
       "package": "com.kevin.vault",
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundColor": "#4284FA"
       }
     },
     "plugins": [
       [
         "react-native-android-widget",
         {
+          "fonts": [
+            "./assets/fonts/InstrumentSerif_400Regular.ttf",
+            "./assets/fonts/InstrumentSans_400Regular.ttf"
+          ],
           "widgets": [
             {
               "name": "DailyTasks",
-              "label": "Vault — Daily Tasks",
-              "minWidth": "320dp",
-              "minHeight": "120dp",
+              "label": "Remindr — Daily Tasks",
+              "minWidth": "300dp",
+              "minHeight": "320dp",
               "targetCellWidth": 5,
-              "targetCellHeight": 2,
+              "targetCellHeight": 5,
               "description": "Today's tasks with quick check-off",
               "updatePeriodMillis": 1800000
             }
           ]
         }
+      ],
+      "expo-asset",
+      "expo-font",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 130,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/adaptive-icon-foreground.png",
+          "color": "#4284FA"
+        }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fd727cc6-a3e8-422f-ac67-0de0db68fc79"
+      }
+    }
   }
 }
